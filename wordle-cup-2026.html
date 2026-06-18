@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wordle Cup 2026</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0d1117;color:#e6edf3;min-height:100vh;padding:16px 8px 40px}
+h1{text-align:center;font-size:2rem;font-weight:800;letter-spacing:2px;margin-bottom:4px;background:linear-gradient(135deg,#4ade80,#22d3ee,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.subtitle{text-align:center;color:#8b949e;font-size:.85rem;margin-bottom:18px}
+#game{max-width:980px;margin:0 auto}
+
+/* TOP SECTION — card + result side by side on game over */
+#top-section{display:flex;gap:16px;align-items:flex-start;margin-bottom:16px}
+#player-card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:20px;display:flex;gap:16px;align-items:flex-start;flex:1;min-width:0}
+.card-left{display:flex;flex-direction:column;align-items:center;gap:8px}
+.card-image{width:110px;min-width:110px;height:130px;border-radius:8px;overflow:hidden;background:#21262d;display:flex;align-items:center;justify-content:center}
+.card-image svg{width:100%;height:100%}
+#silhouette-btn{background:#21262d;border:1px solid #30363d;color:#8b949e;font-size:.7rem;padding:5px 10px;border-radius:20px;cursor:pointer;white-space:nowrap;transition:all .2s;width:110px;text-align:center}
+#silhouette-btn:hover{background:#30363d;color:#e6edf3}
+.card-attrs{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}
+.card-attr{background:#21262d;border-radius:6px;padding:8px 12px}
+.card-attr-name{grid-column:1/-1}
+.attr-label{font-size:.65rem;color:#8b949e;text-transform:uppercase;letter-spacing:1px;margin-bottom:2px}
+.attr-value{font-size:.9rem;font-weight:600}
+.attr-value.masked{color:#484f58}
+.attr-value.revealed{color:#4ade80;font-weight:700}
+.attr-value.shown{color:#e6edf3}
+
+/* RESULT BOX */
+#result-box{display:none;background:#161b22;border:1px solid #30363d;border-radius:12px;padding:20px;text-align:center;width:220px;min-width:220px;flex-shrink:0}
+#result-box.win{border-color:#238636}
+#result-box.lose{border-color:#da3633}
+#result-box h2{font-size:1.3rem;margin-bottom:8px}
+#result-box.win h2{color:#4ade80}
+#result-box.lose h2{color:#f85149}
+#result-answer{color:#8b949e;font-size:.82rem;margin-bottom:10px;line-height:1.4}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.result-stat{background:#21262d;border-radius:6px;padding:8px 6px;font-size:.75rem;text-align:center}
+.result-stat .val{font-size:1.2rem;font-weight:700;color:#e6edf3;display:block;margin-bottom:2px}
+
+/* INPUT */
+#input-area{margin-bottom:14px;position:relative}
+#guess-input{width:100%;padding:12px 16px;font-size:1rem;background:#161b22;border:2px solid #30363d;border-radius:8px;color:#e6edf3;outline:none;transition:border-color .2s}
+#guess-input:focus{border-color:#4ade80}
+#guess-input:disabled{opacity:.5;cursor:not-allowed}
+#autocomplete{position:absolute;top:100%;left:0;right:0;background:#161b22;border:1px solid #30363d;border-radius:0 0 8px 8px;z-index:100;max-height:260px;overflow-y:auto;display:none}
+.autocomplete-item{padding:10px 16px;cursor:pointer;font-size:.9rem;border-bottom:1px solid #21262d;display:flex;align-items:center;gap:8px}
+.autocomplete-item:last-child{border-bottom:none}
+.autocomplete-item:hover,.autocomplete-item.active{background:#21262d}
+.ac-flag{font-size:1.1rem}
+.ac-name{flex:1}
+.ac-pos{color:#8b949e;font-size:.8rem}
+.guess-count{text-align:center;color:#8b949e;font-size:.85rem;margin-bottom:10px}
+
+/* GRID */
+#grid-wrap{overflow-x:auto;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;min-width:700px;font-size:.82rem}
+thead th{background:#21262d;padding:8px 6px;text-align:center;font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;color:#8b949e;border-bottom:1px solid #30363d;white-space:nowrap}
+thead th:first-child{text-align:left;padding-left:10px}
+td{padding:6px 4px;text-align:center;border-bottom:1px solid #161b22}
+td:first-child{text-align:left;padding-left:8px;font-weight:600;max-width:150px}
+.cell{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;border-radius:6px;padding:5px 8px;min-width:50px;min-height:42px;font-weight:600;font-size:.8rem;gap:1px}
+.cell.green{background:#238636;color:#fff}
+.cell.yellow{background:#9e6a03;color:#fff}
+.cell.gray{background:#21262d;color:#8b949e}
+.cell .arrow{font-size:.9rem;line-height:1}
+.cell .val{line-height:1.2}
+.player-cell{display:flex;align-items:center;gap:6px}
+.player-cell .cell{min-width:auto;padding:4px 10px}
+tbody tr{animation:slideIn .3s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+
+/* CONTROLS */
+#controls{display:flex;gap:10px;justify-content:center;margin-top:8px}
+#ctrl-btn{padding:10px 28px;border:none;border-radius:8px;font-size:.95rem;font-weight:600;cursor:pointer;background:#238636;color:#fff;transition:all .2s}
+#ctrl-btn:hover{background:#2ea043;transform:translateY(-1px)}
+#timer-display{text-align:center;color:#8b949e;font-size:.8rem;margin-top:8px}
+
+/* CONFETTI */
+#confetti-canvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:999}
+
+/* RED GLOW */
+@keyframes redGlow{0%{box-shadow:0 0 0 rgba(248,81,73,0)}50%{box-shadow:inset 0 0 80px rgba(248,81,73,.3),0 0 60px rgba(248,81,73,.2)}100%{box-shadow:0 0 0 rgba(248,81,73,0)}}
+body.lose-effect{animation:redGlow .8s ease}
+
+/* RESULT POP */
+@keyframes popIn{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+#result-box.animate{animation:popIn .4s ease forwards}
+
+/* SHAKE */
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+#result-box.shake{animation:shake .5s ease}
+
+@media(max-width:700px){
+  #top-section{flex-direction:column}
+  #result-box{width:100%;min-width:0}
+  .card-attrs{grid-template-columns:1fr 1fr}
+  h1{font-size:1.4rem}
+}
+@media(max-width:480px){
+  #player-card{flex-direction:column;align-items:center}
+  .card-attrs{grid-template-columns:1fr}
+  .card-image{width:90px;min-width:90px;height:110px}
+  #silhouette-btn{width:90px}
+}
+</style>
+</head>
+<body>
+<h1>⚽ Wordle Cup 2026</h1>
+<p class="subtitle">Guess the mystery World Cup player · 8 attempts</p>
+<div id="game">
+  <div id="top-section">
+    <div id="player-card">
+      <div class="card-left">
+        <div class="card-image" id="card-img-wrap"></div>
+        <button id="silhouette-btn">Show Silhouette</button>
+      </div>
+      <div class="card-attrs" id="card-attrs"></div>
+    </div>
+    <div id="result-box">
+      <h2 id="result-title"></h2>
+      <p id="result-answer"></p>
+      <div class="result-grid">
+        <div class="result-stat"><span class="val" id="rs-guesses">-</span>Guesses</div>
+        <div class="result-stat"><span class="val" id="rs-streak">-</span>Streak</div>
+        <div class="result-stat"><span class="val" id="rs-time">-</span>Time</div>
+        <div class="result-stat"><span class="val" id="rs-max">8</span>Max</div>
+      </div>
+    </div>
+  </div>
+  <div class="guess-count"><span id="guess-counter">0</span> / 8 guesses</div>
+  <div id="input-area">
+    <input id="guess-input" type="text" placeholder="Type a player name…" autocomplete="off" spellcheck="false">
+    <div id="autocomplete"></div>
+  </div>
+  <div id="grid-wrap">
+    <table id="guess-table">
+      <thead>
+        <tr>
+          <th>Player</th>
+          <th>🏳️ Nation</th>
+          <th>Fed.</th>
+          <th>Club</th>
+          <th>Pos.</th>
+          <th>Height (cm)</th>
+          <th>Age</th>
+          <th>#</th>
+        </tr>
+      </thead>
+      <tbody id="guess-body"></tbody>
+    </table>
+  </div>
+  <div id="controls"><button id="ctrl-btn">Start Over</button></div>
+  <div id="timer-display">⏱ <span id="timer-text">00:00</span></div>
+</div>
+<canvas id="confetti-canvas"></canvas>
+
+<script>
+// ─── PLAYER DATA ──────────────────────────────────────────────────────────────
+// [name, nation, flag, federation, club, clubCountry, position, heightCm, age2026, number]
+const RAW = [
+// ── UEFA ──────────────────────────────────────────────────────────────────────
+// Germany
+["Manuel Neuer","Germany","🇩🇪","UEFA","Bayern Munich","Germany","GK",193,40,1],
+["Antonio Rüdiger","Germany","🇩🇪","UEFA","Real Madrid","Spain","D",190,33,2],
+["Joshua Kimmich","Germany","🇩🇪","UEFA","Bayern Munich","Germany","MF",177,31,6],
+["Kai Havertz","Germany","🇩🇪","UEFA","Arsenal","England","F/S",189,27,9],
+["Florian Wirtz","Germany","🇩🇪","UEFA","Bayer Leverkusen","Germany","MF",172,22,10],
+["Leroy Sané","Germany","🇩🇪","UEFA","Bayern Munich","Germany","F/S",183,30,19],
+// France
+["Mike Maignan","France","🇫🇷","UEFA","AC Milan","Italy","GK",191,30,23],
+["William Saliba","France","🇫🇷","UEFA","Arsenal","England","D",193,25,12],
+["Aurélien Tchouaméni","France","🇫🇷","UEFA","Real Madrid","Spain","MF",187,26,8],
+["Antoine Griezmann","France","🇫🇷","UEFA","Atlético Madrid","Spain","F/S",176,35,7],
+["Kylian Mbappé","France","🇫🇷","UEFA","Real Madrid","Spain","F/S",178,27,10],
+["Ousmane Dembélé","France","🇫🇷","UEFA","Paris Saint-Germain","France","F/S",178,29,11],
+// Spain
+["Unai Simón","Spain","🇪🇸","UEFA","Athletic Club","Spain","GK",190,29,1],
+["Dani Carvajal","Spain","🇪🇸","UEFA","Real Madrid","Spain","D",173,34,2],
+["Rodri","Spain","🇪🇸","UEFA","Manchester City","England","MF",191,30,16],
+["Pedri","Spain","🇪🇸","UEFA","FC Barcelona","Spain","MF",174,23,26],
+["Lamine Yamal","Spain","🇪🇸","UEFA","FC Barcelona","Spain","F/S",180,18,19],
+["Álvaro Morata","Spain","🇪🇸","UEFA","AC Milan","Italy","F/S",187,33,7],
+// England
+["Jordan Pickford","England","🏴󠁧󠁢󠁥󠁮󠁧󠁿","UEFA","Everton","England","GK",185,32,1],
+["Kyle Walker","England","🏴󠁧󠁢󠁥󠁮󠁧󠁿","UEFA","AC Milan","Italy","D",178,36,2],
+["Declan Rice","England","🏴󠁧󠁢󠁥󠁮󠁧󠁿","UEFA","Arsenal","England","MF",188,27,4],
+["Jude Bellingham","England","🏴󠁧󠁢󠁥󠁮󠁧󠁿","UEFA","Real Madrid","Spain","MF",186,22,22],
+["Bukayo Saka","England","🏴󠁧󠁢󠁥󠁮󠁧󠁿","UEFA","Arsenal","England","F/S",178,24,7],
+["Harry Kane","England","🏴󠁧󠁢󠁥󠁮󠁧󠁿","UEFA","Bayern Munich","Germany","F/S",188,32,9],
+// Portugal
+["Diogo Costa","Portugal","🇵🇹","UEFA","FC Porto","Portugal","GK",190,26,1],
+["Rúben Dias","Portugal","🇵🇹","UEFA","Manchester City","England","D",187,28,3],
+["João Cancelo","Portugal","🇵🇹","UEFA","Al-Hilal","Saudi Arabia","D",182,31,20],
+["Bruno Fernandes","Portugal","🇵🇹","UEFA","Manchester United","England","MF",179,31,8],
+["Bernardo Silva","Portugal","🇵🇹","UEFA","Manchester City","England","MF",173,31,10],
+["Cristiano Ronaldo","Portugal","🇵🇹","UEFA","Al-Nassr","Saudi Arabia","F/S",187,41,7],
+// Netherlands
+["Mark Flekken","Netherlands","🇳🇱","UEFA","Brentford","England","GK",193,32,1],
+["Virgil van Dijk","Netherlands","🇳🇱","UEFA","Liverpool","England","D",193,34,4],
+["Denzel Dumfries","Netherlands","🇳🇱","UEFA","Inter Milan","Italy","D",188,30,22],
+["Frenkie de Jong","Netherlands","🇳🇱","UEFA","FC Barcelona","Spain","MF",180,28,21],
+["Cody Gakpo","Netherlands","🇳🇱","UEFA","Liverpool","England","F/S",189,26,11],
+["Memphis Depay","Netherlands","🇳🇱","UEFA","Atlético Madrid","Spain","F/S",175,32,10],
+// Italy
+["Gianluigi Donnarumma","Italy","🇮🇹","UEFA","Paris Saint-Germain","France","GK",196,27,1],
+["Nicolo Barella","Italy","🇮🇹","UEFA","Inter Milan","Italy","MF",172,29,18],
+["Sandro Tonali","Italy","🇮🇹","UEFA","Newcastle United","England","MF",177,26,8],
+["Federico Chiesa","Italy","🇮🇹","UEFA","Liverpool","England","F/S",175,28,14],
+["Mateo Retegui","Italy","🇮🇹","UEFA","Atalanta","Italy","F/S",184,25,9],
+["Davide Frattesi","Italy","🇮🇹","UEFA","Inter Milan","Italy","MF",177,26,16],
+// Belgium
+["Thibaut Courtois","Belgium","🇧🇪","UEFA","Real Madrid","Spain","GK",199,33,1],
+["Kevin De Bruyne","Belgium","🇧🇪","UEFA","Manchester City","England","MF",181,34,7],
+["Lois Openda","Belgium","🇧🇪","UEFA","RB Leipzig","Germany","F/S",177,24,9],
+["Romelu Lukaku","Belgium","🇧🇪","UEFA","Napoli","Italy","F/S",191,32,10],
+["Jérémy Doku","Belgium","🇧🇪","UEFA","Manchester City","England","F/S",172,22,11],
+["Amadou Onana","Belgium","🇧🇪","UEFA","Aston Villa","England","MF",194,23,8],
+// Croatia
+["Dominik Livaković","Croatia","🇭🇷","UEFA","Fenerbahçe","Turkey","GK",188,29,1],
+["Joško Gvardiol","Croatia","🇭🇷","UEFA","Manchester City","England","D",185,24,3],
+["Luka Modrić","Croatia","🇭🇷","UEFA","Real Madrid","Spain","MF",172,40,10],
+["Mateo Kovačić","Croatia","🇭🇷","UEFA","Manchester City","England","MF",177,31,8],
+["Ante Budimir","Croatia","🇭🇷","UEFA","Osasuna","Spain","F/S",188,34,9],
+["Andrej Kramarić","Croatia","🇭🇷","UEFA","Hoffenheim","Germany","F/S",180,34,17],
+// Switzerland
+["Yann Sommer","Switzerland","🇨🇭","UEFA","Inter Milan","Italy","GK",183,37,1],
+["Manuel Akanji","Switzerland","🇨🇭","UEFA","Manchester City","England","D",187,30,5],
+["Granit Xhaka","Switzerland","🇨🇭","UEFA","Bayer Leverkusen","Germany","MF",186,33,10],
+["Breel Embolo","Switzerland","🇨🇭","UEFA","AS Monaco","France","F/S",185,29,7],
+["Ruben Vargas","Switzerland","🇨🇭","UEFA","Augsburg","Germany","F/S",177,25,11],
+["Xherdan Shaqiri","Switzerland","🇨🇭","UEFA","Chicago Fire","USA","F/S",169,34,23],
+// Serbia
+["Predrag Rajković","Serbia","🇷🇸","UEFA","Real Mallorca","Spain","GK",195,30,1],
+["Dušan Vlahović","Serbia","🇷🇸","UEFA","Juventus","Italy","F/S",190,25,9],
+["Aleksandar Mitrović","Serbia","🇷🇸","UEFA","Al-Hilal","Saudi Arabia","F/S",192,31,9],
+["Sergej Milinković-Savić","Serbia","🇷🇸","UEFA","Al-Hilal","Saudi Arabia","MF",191,31,11],
+["Dušan Tadić","Serbia","🇷🇸","UEFA","Fenerbahçe","Turkey","MF",181,37,10],
+["Lazar Samardzić","Serbia","🇷🇸","UEFA","Inter Milan","Italy","MF",181,23,7],
+// Denmark
+["Kasper Schmeichel","Denmark","🇩🇰","UEFA","Anderlecht","Belgium","GK",189,39,1],
+["Andreas Christensen","Denmark","🇩🇰","UEFA","FC Barcelona","Spain","D",185,30,6],
+["Pierre-Emile Højbjerg","Denmark","🇩🇰","UEFA","Atlético Madrid","Spain","MF",183,30,23],
+["Christian Eriksen","Denmark","🇩🇰","UEFA","Manchester United","England","MF",182,34,10],
+["Rasmus Højlund","Denmark","🇩🇰","UEFA","Manchester United","England","F/S",191,22,11],
+["Jonas Wind","Denmark","🇩🇰","UEFA","Wolfsburg","Germany","F/S",190,26,9],
+// Austria
+["Patrick Pentz","Austria","🇦🇹","UEFA","Bayer Leverkusen","Germany","GK",193,27,1],
+["David Alaba","Austria","🇦🇹","UEFA","Real Madrid","Spain","D",180,33,8],
+["Marcel Sabitzer","Austria","🇦🇹","UEFA","Borussia Dortmund","Germany","MF",178,32,9],
+["Konrad Laimer","Austria","🇦🇹","UEFA","Bayern Munich","Germany","MF",177,27,21],
+["Marko Arnautovic","Austria","🇦🇹","UEFA","Inter Milan","Italy","F/S",192,37,7],
+["Christoph Baumgartner","Austria","🇦🇹","UEFA","RB Leipzig","Germany","MF",180,24,10],
+// Poland
+["Wojciech Szczęsny","Poland","🇵🇱","UEFA","FC Barcelona","Spain","GK",196,36,1],
+["Jakub Kiwior","Poland","🇵🇱","UEFA","Arsenal","England","D",187,25,5],
+["Piotr Zieliński","Poland","🇵🇱","UEFA","Inter Milan","Italy","MF",180,31,10],
+["Sebastian Szymański","Poland","🇵🇱","UEFA","Feyenoord","Netherlands","MF",174,25,7],
+["Karol Świderski","Poland","🇵🇱","UEFA","Charlotte FC","USA","F/S",182,27,23],
+["Robert Lewandowski","Poland","🇵🇱","UEFA","FC Barcelona","Spain","F/S",184,37,9],
+// Turkey
+["Altay Bayındır","Turkey","🇹🇷","UEFA","Manchester United","England","GK",197,26,1],
+["Hakan Çalhanoğlu","Turkey","🇹🇷","UEFA","Inter Milan","Italy","MF",181,32,10],
+["Samet Akaydin","Turkey","🇹🇷","UEFA","Real Betis","Spain","D",191,29,4],
+["Kerem Aktürkoğlu","Turkey","🇹🇷","UEFA","Galatasaray","Turkey","F/S",173,25,11],
+["Cenk Tosun","Turkey","🇹🇷","UEFA","Beşiktaş","Turkey","F/S",181,35,9],
+["Arda Güler","Turkey","🇹🇷","UEFA","Real Madrid","Spain","MF",176,20,10],
+// Scotland
+["Angus Gunn","Scotland","🏴󠁧󠁢󠁳󠁣󠁴󠁿","UEFA","Norwich City","England","GK",195,29,1],
+["Andrew Robertson","Scotland","🏴󠁧󠁢󠁳󠁣󠁴󠁿","UEFA","Liverpool","England","D",178,32,3],
+["Scott McTominay","Scotland","🏴󠁧󠁢󠁳󠁣󠁴󠁿","UEFA","Napoli","Italy","MF",188,29,8],
+["John McGinn","Scotland","🏴󠁧󠁢󠁳󠁣󠁴󠁿","UEFA","Aston Villa","England","MF",177,31,7],
+["Che Adams","Scotland","🏴󠁧󠁢󠁳󠁣󠁴󠁿","UEFA","Southampton","England","F/S",177,29,9],
+["Ryan Christie","Scotland","🏴󠁧󠁢󠁳󠁣󠁴󠁿","UEFA","Bournemouth","England","MF",175,30,11],
+
+// ── CONMEBOL ──────────────────────────────────────────────────────────────────
+// Brazil
+["Alisson Becker","Brazil","🇧🇷","CONMEBOL","Liverpool","England","GK",191,33,1],
+["Marquinhos","Brazil","🇧🇷","CONMEBOL","Paris Saint-Germain","France","D",183,32,4],
+["Casemiro","Brazil","🇧🇷","CONMEBOL","Manchester United","England","MF",185,34,5],
+["Raphinha","Brazil","🇧🇷","CONMEBOL","FC Barcelona","Spain","F/S",178,29,11],
+["Vinícius Júnior","Brazil","🇧🇷","CONMEBOL","Real Madrid","Spain","F/S",176,25,7],
+["Endrick","Brazil","🇧🇷","CONMEBOL","Real Madrid","Spain","F/S",174,19,9],
+["Rodrygo","Brazil","🇧🇷","CONMEBOL","Real Madrid","Spain","F/S",174,25,10],
+// Argentina
+["Emiliano Martínez","Argentina","🇦🇷","CONMEBOL","Aston Villa","England","GK",195,33,23],
+["Cristian Romero","Argentina","🇦🇷","CONMEBOL","Tottenham Hotspur","England","D",186,26,13],
+["Alexis Mac Allister","Argentina","🇦🇷","CONMEBOL","Liverpool","England","MF",174,27,20],
+["Rodrigo De Paul","Argentina","🇦🇷","CONMEBOL","Atlético Madrid","Spain","MF",180,32,7],
+["Lionel Messi","Argentina","🇦🇷","CONMEBOL","Inter Miami CF","USA","F/S",170,38,10],
+["Lautaro Martínez","Argentina","🇦🇷","CONMEBOL","Inter Milan","Italy","F/S",174,28,22],
+["Julián Álvarez","Argentina","🇦🇷","CONMEBOL","Atlético Madrid","Spain","F/S",170,26,9],
+// Colombia
+["David Ospina","Colombia","🇨🇴","CONMEBOL","Al-Qadsiah","Saudi Arabia","GK",183,37,1],
+["Dávinson Sánchez","Colombia","🇨🇴","CONMEBOL","Galatasaray","Turkey","D",192,28,2],
+["Wilmar Barrios","Colombia","🇨🇴","CONMEBOL","Zenit","Russia","MF",179,31,5],
+["James Rodríguez","Colombia","🇨🇴","CONMEBOL","Rayo Vallecano","Spain","MF",180,34,10],
+["Luis Díaz","Colombia","🇨🇴","CONMEBOL","Liverpool","England","F/S",180,28,7],
+["Jhon Durán","Colombia","🇨🇴","CONMEBOL","Aston Villa","England","F/S",186,21,9],
+// Uruguay
+["Sergio Rochet","Uruguay","🇺🇾","CONMEBOL","Nacional","Uruguay","GK",192,29,1],
+["José María Giménez","Uruguay","🇺🇾","CONMEBOL","Atlético Madrid","Spain","D",192,31,2],
+["Federico Valverde","Uruguay","🇺🇾","CONMEBOL","Real Madrid","Spain","MF",182,27,8],
+["Rodrigo Bentancur","Uruguay","🇺🇾","CONMEBOL","Tottenham Hotspur","England","MF",187,28,30],
+["Darwin Núñez","Uruguay","🇺🇾","CONMEBOL","Liverpool","England","F/S",187,26,11],
+["Maximiliano Araújo","Uruguay","🇺🇾","CONMEBOL","Sporting CP","Portugal","F/S",178,24,7],
+// Ecuador
+["Alexander Domínguez","Ecuador","🇪🇨","CONMEBOL","Vélez Sársfield","Argentina","GK",185,37,1],
+["Piero Hincapié","Ecuador","🇪🇨","CONMEBOL","Bayer Leverkusen","Germany","D",181,23,3],
+["Moisés Caicedo","Ecuador","🇪🇨","CONMEBOL","Chelsea","England","MF",176,24,25],
+["Enner Valencia","Ecuador","🇪🇨","CONMEBOL","Internacional","Brazil","F/S",172,36,13],
+["Gonzalo Plata","Ecuador","🇪🇨","CONMEBOL","Al-Qadsiah","Saudi Arabia","F/S",175,23,11],
+["Djorkaeff Reasco","Ecuador","🇪🇨","CONMEBOL","Nantes","France","F/S",170,24,17],
+// Venezuela
+["Wuilker Faríñez","Venezuela","🇻🇪","CONMEBOL","Millonarios","Colombia","GK",183,27,1],
+["Yordan Osorio","Venezuela","🇻🇪","CONMEBOL","Real Betis","Spain","D",188,27,3],
+["Tomás Rincón","Venezuela","🇻🇪","CONMEBOL","Deportivo Táchira","Venezuela","MF",177,36,8],
+["Yeferson Soteldo","Venezuela","🇻🇪","CONMEBOL","Santos","Brazil","F/S",159,27,7],
+["Josef Martínez","Venezuela","🇻🇪","CONMEBOL","Inter Miami CF","USA","F/S",173,32,17],
+["Salomón Rondón","Venezuela","🇻🇪","CONMEBOL","São Paulo","Brazil","F/S",188,36,9],
+
+// ── CONCACAF ──────────────────────────────────────────────────────────────────
+// USA
+["Matt Turner","USA","🇺🇸","CONCACAF","Crystal Palace","England","GK",190,31,1],
+["Sergiño Dest","USA","🇺🇸","CONCACAF","PSV Eindhoven","Netherlands","D",176,25,2],
+["Tyler Adams","USA","🇺🇸","CONCACAF","Bournemouth","England","MF",176,27,4],
+["Weston McKennie","USA","🇺🇸","CONCACAF","Juventus","Italy","MF",183,27,8],
+["Christian Pulisic","USA","🇺🇸","CONCACAF","AC Milan","Italy","F/S",177,27,10],
+["Tim Weah","USA","🇺🇸","CONCACAF","Juventus","Italy","F/S",183,25,21],
+["Folarin Balogun","USA","🇺🇸","CONCACAF","Crystal Palace","England","F/S",180,22,9],
+// Mexico
+["Guillermo Ochoa","Mexico","🇲🇽","CONCACAF","América","Mexico","GK",183,40,13],
+["Edson Álvarez","Mexico","🇲🇽","CONCACAF","West Ham United","England","MF",184,27,18],
+["Hirving Lozano","Mexico","🇲🇽","CONCACAF","PSV Eindhoven","Netherlands","F/S",175,30,22],
+["Raúl Jiménez","Mexico","🇲🇽","CONCACAF","Fulham","England","F/S",188,34,9],
+["Santiago Giménez","Mexico","🇲🇽","CONCACAF","AC Milan","Italy","F/S",184,23,13],
+["Alexis Vega","Mexico","🇲🇽","CONCACAF","Toluca","Mexico","F/S",169,27,11],
+// Canada
+["Milan Borjan","Canada","🇨🇦","CONCACAF","Red Star Belgrade","Serbia","GK",193,36,18],
+["Alistair Johnston","Canada","🇨🇦","CONCACAF","Celtic","Scotland","D",180,26,3],
+["Jonathan Osorio","Canada","🇨🇦","CONCACAF","Toronto FC","Canada","MF",170,31,21],
+["Alphonso Davies","Canada","🇨🇦","CONCACAF","Bayern Munich","Germany","D",177,25,19],
+["Jonathan David","Canada","🇨🇦","CONCACAF","Lille","France","F/S",180,25,9],
+["Tajon Buchanan","Canada","🇨🇦","CONCACAF","Inter Milan","Italy","F/S",180,25,11],
+// Costa Rica
+["Keylor Navas","Costa Rica","🇨🇷","CONCACAF","Newell's Old Boys","Argentina","GK",185,39,1],
+["Óscar Duarte","Costa Rica","🇨🇷","CONCACAF","Al-Qadsiah","Saudi Arabia","D",188,35,6],
+["Bryan Ruiz","Costa Rica","🇨🇷","CONCACAF","Alajuelense","Costa Rica","MF",188,40,10],
+["Joel Campbell","Costa Rica","🇨🇷","CONCACAF","Real Betis","Spain","F/S",176,32,9],
+["Anthony Contreras","Costa Rica","🇨🇷","CONCACAF","Alajuelense","Costa Rica","F/S",175,24,7],
+// Jamaica
+["Andre Blake","Jamaica","🇯🇲","CONCACAF","Philadelphia Union","USA","GK",193,31,1],
+["Kemar Lawrence","Jamaica","🇯🇲","CONCACAF","Montreal Impact","Canada","D",173,32,3],
+["Leon Bailey","Jamaica","🇯🇲","CONCACAF","Aston Villa","England","F/S",178,28,7],
+["Michail Antonio","Jamaica","🇯🇲","CONCACAF","Notts County","England","F/S",180,35,17],
+["Shamar Nicholson","Jamaica","🇯🇲","CONCACAF","Charleroi","Belgium","F/S",186,26,9],
+// Panama
+["Luis Mejía","Panama","🇵🇦","CONCACAF","Olimpia","Honduras","GK",183,29,1],
+["Fidel Escobar","Panama","🇵🇦","CONCACAF","New York Red Bulls","USA","D",188,27,3],
+["Adalberto Carrasquilla","Panama","🇵🇦","CONCACAF","Houston Dynamo","USA","MF",173,26,8],
+["Ismael Díaz","Panama","🇵🇦","CONCACAF","RC Lens","France","F/S",175,22,11],
+["Roberto Nurse","Panama","🇵🇦","CONCACAF","Charlotte FC","USA","F/S",178,26,17],
+
+// ── CAF ───────────────────────────────────────────────────────────────────────
+// Morocco
+["Yassine Bounou","Morocco","🇲🇦","CAF","Al-Hilal","Saudi Arabia","GK",192,34,1],
+["Achraf Hakimi","Morocco","🇲🇦","CAF","Paris Saint-Germain","France","D",181,27,2],
+["Sofyan Amrabat","Morocco","🇲🇦","CAF","Fenerbahçe","Turkey","MF",183,29,4],
+["Azzedine Ounahi","Morocco","🇲🇦","CAF","Olympique Marseille","France","MF",181,24,8],
+["Hakim Ziyech","Morocco","🇲🇦","CAF","Galatasaray","Turkey","F/S",181,33,7],
+["Youssef En-Nesyri","Morocco","🇲🇦","CAF","Fenerbahçe","Turkey","F/S",192,28,19],
+// Senegal
+["Édouard Mendy","Senegal","🇸🇳","CAF","Al-Ahli","Saudi Arabia","GK",197,34,1],
+["Kalidou Koulibaly","Senegal","🇸🇳","CAF","Al-Hilal","Saudi Arabia","D",187,34,3],
+["Idrissa Gueye","Senegal","🇸🇳","CAF","Everton","England","MF",174,36,8],
+["Ismaïla Sarr","Senegal","🇸🇳","CAF","Olympique Marseille","France","F/S",183,26,17],
+["Sadio Mané","Senegal","🇸🇳","CAF","Al-Nassr","Saudi Arabia","F/S",175,34,10],
+["Pape Gueye","Senegal","🇸🇳","CAF","Olympique Marseille","France","MF",188,25,16],
+// Nigeria
+["Stanley Nwabali","Nigeria","🇳🇬","CAF","Chippa United","South Africa","GK",196,28,1],
+["William Troost-Ekong","Nigeria","🇳🇬","CAF","Watford","England","D",191,31,5],
+["Wilfred Ndidi","Nigeria","🇳🇬","CAF","Leicester City","England","MF",183,28,25],
+["Alex Iwobi","Nigeria","🇳🇬","CAF","Fulham","England","MF",178,30,17],
+["Ademola Lookman","Nigeria","🇳🇬","CAF","Atalanta","Italy","F/S",173,26,9],
+["Victor Osimhen","Nigeria","🇳🇬","CAF","Galatasaray","Turkey","F/S",185,27,9],
+// Cameroon
+["Devis Epassy","Cameroon","🇨🇲","CAF","Abha Club","Saudi Arabia","GK",189,31,1],
+["Nicolas Nkoulou","Cameroon","🇨🇲","CAF","Aris","Greece","D",185,35,5],
+["André-Frank Zambo Anguissa","Cameroon","🇨🇲","CAF","Napoli","Italy","MF",188,29,19],
+["Martin Hongla","Cameroon","🇨🇲","CAF","Hellas Verona","Italy","MF",178,25,11],
+["Karl Toko Ekambi","Cameroon","🇨🇲","CAF","Al-Qadsiah","Saudi Arabia","F/S",180,31,7],
+["Vincent Aboubakar","Cameroon","🇨🇲","CAF","Besiktas","Turkey","F/S",183,32,10],
+// Egypt
+["Mohamed El-Shenawy","Egypt","🇪🇬","CAF","Al-Ahly","Egypt","GK",188,34,1],
+["Ahmed Hegazy","Egypt","🇪🇬","CAF","Al-Ittihad","Saudi Arabia","D",193,34,3],
+["Mohamed Elneny","Egypt","🇪🇬","CAF","Arsenal","England","MF",176,33,4],
+["Mahmoud Trezeguet","Egypt","🇪🇬","CAF","Trabzonspor","Turkey","F/S",180,31,11],
+["Mohamed Salah","Egypt","🇪🇬","CAF","Liverpool","England","F/S",175,33,10],
+["Omar Marmoush","Egypt","🇪🇬","CAF","Manchester City","England","F/S",180,25,7],
+// Ghana
+["Lawrence Ati-Zigi","Ghana","🇬🇭","CAF","St. Gallen","Switzerland","GK",188,27,1],
+["Alexander Djiku","Ghana","🇬🇭","CAF","Fenerbahçe","Turkey","D",186,30,5],
+["Thomas Partey","Ghana","🇬🇭","CAF","Arsenal","England","MF",185,32,5],
+["Mohammed Kudus","Ghana","🇬🇭","CAF","West Ham United","England","MF",179,24,14],
+["Jordan Ayew","Ghana","🇬🇭","CAF","Crystal Palace","England","F/S",178,33,11],
+["Antoine Semenyo","Ghana","🇬🇭","CAF","Bournemouth","England","F/S",178,24,18],
+// Ivory Coast
+["Yahia Fofana","Ivory Coast","🇨🇮","CAF","Chelsea","England","GK",187,28,1],
+["Serge Aurier","Ivory Coast","🇨🇮","CAF","Villarreal","Spain","D",181,33,24],
+["Franck Kessie","Ivory Coast","🇨🇮","CAF","FC Barcelona","Spain","MF",183,29,5],
+["Sébastien Haller","Ivory Coast","🇨🇮","CAF","Borussia Dortmund","Germany","F/S",190,31,9],
+["Nicolas Pépé","Ivory Coast","🇨🇮","CAF","OGC Nice","France","F/S",183,30,19],
+["Simon Adingra","Ivory Coast","🇨🇮","CAF","Brighton","England","F/S",174,23,11],
+// Tunisia
+["Aymen Dahmen","Tunisia","🇹🇳","CAF","Montpellier","France","GK",188,27,1],
+["Ali Maaloul","Tunisia","🇹🇳","CAF","Al-Ahly","Egypt","D",178,34,12],
+["Ellyes Skhiri","Tunisia","🇹🇳","CAF","Eintracht Frankfurt","Germany","MF",184,29,8],
+["Aïssa Laïdouni","Tunisia","🇹🇳","CAF","Ferencváros","Hungary","MF",185,29,16],
+["Naïm Sliti","Tunisia","🇹🇳","CAF","Dijon","France","F/S",180,31,10],
+["Seifeddine Jaziri","Tunisia","🇹🇳","CAF","Servette","Switzerland","F/S",192,31,17],
+// South Africa
+["Ronwen Williams","South Africa","🇿🇦","CAF","Mamelodi Sundowns","South Africa","GK",180,32,1],
+["Sifiso Hlanti","South Africa","🇿🇦","CAF","Kaizer Chiefs","South Africa","D",175,33,3],
+["Ethan Nompula","South Africa","🇿🇦","CAF","Kaizer Chiefs","South Africa","MF",180,24,8],
+["Percy Tau","South Africa","🇿🇦","CAF","Al-Ahly","Egypt","F/S",170,31,10],
+["Evidence Makgopa","South Africa","🇿🇦","CAF","Orlando Pirates","South Africa","F/S",185,25,9],
+["Lyle Foster","South Africa","🇿🇦","CAF","Burnley","England","F/S",183,23,19],
+
+// ── AFC ───────────────────────────────────────────────────────────────────────
+// Japan
+["Shuichi Gonda","Japan","🇯🇵","AFC","Paris Saint-Germain","France","GK",187,34,1],
+["Hiroki Tomiyasu","Japan","🇯🇵","AFC","Arsenal","England","D",187,27,5],
+["Wataru Endo","Japan","🇯🇵","AFC","Liverpool","England","MF",178,31,17],
+["Takefusa Kubo","Japan","🇯🇵","AFC","Real Sociedad","Spain","F/S",173,24,20],
+["Kaoru Mitoma","Japan","🇯🇵","AFC","Brighton","England","F/S",178,27,9],
+["Ritsu Doan","Japan","🇯🇵","AFC","Freiburg","Germany","F/S",172,27,8],
+["Junya Ito","Japan","🇯🇵","AFC","Reims","France","F/S",176,32,15],
+// South Korea
+["Kim Seung-gyu","South Korea","🇰🇷","AFC","Vissel Kobe","Japan","GK",190,35,1],
+["Kim Min-jae","South Korea","🇰🇷","AFC","Bayern Munich","Germany","D",190,29,3],
+["Hwang In-beom","South Korea","🇰🇷","AFC","Freiburg","Germany","MF",180,27,16],
+["Lee Kang-in","South Korea","🇰🇷","AFC","Paris Saint-Germain","France","MF",173,24,10],
+["Son Heung-min","South Korea","🇰🇷","AFC","Tottenham Hotspur","England","F/S",183,33,7],
+["Hwang Hee-chan","South Korea","🇰🇷","AFC","Wolverhampton","England","F/S",177,29,11],
+// Saudi Arabia
+["Mohammed Al-Owais","Saudi Arabia","🇸🇦","AFC","Al-Hilal","Saudi Arabia","GK",193,32,1],
+["Ali Al-Bulayhi","Saudi Arabia","🇸🇦","AFC","Al-Hilal","Saudi Arabia","D",178,34,13],
+["Abdulelah Al-Malki","Saudi Arabia","🇸🇦","AFC","Al-Shabab","Saudi Arabia","MF",176,25,6],
+["Salem Al-Dawsari","Saudi Arabia","🇸🇦","AFC","Al-Hilal","Saudi Arabia","F/S",167,33,10],
+["Firas Al-Buraikan","Saudi Arabia","🇸🇦","AFC","Al-Fateh","Saudi Arabia","F/S",173,24,9],
+["Abdullah Radif","Saudi Arabia","🇸🇦","AFC","Al-Shabab","Saudi Arabia","F/S",179,27,20],
+// Australia
+["Mat Ryan","Australia","🇦🇺","AFC","Real Sociedad","Spain","GK",183,34,1],
+["Harry Souttar","Australia","🇦🇺","AFC","Leicester City","England","D",200,27,6],
+["Aaron Mooy","Australia","🇦🇺","AFC","Celtic","Scotland","MF",175,35,13],
+["Ajdin Hrustic","Australia","🇦🇺","AFC","Hellas Verona","Italy","MF",180,28,8],
+["Mathew Leckie","Australia","🇦🇺","AFC","Melbourne City","Australia","F/S",178,35,7],
+["Mitchell Duke","Australia","🇦🇺","AFC","Fagiano Okayama","Japan","F/S",188,34,20],
+// Iran
+["Alireza Beiranvand","Iran","🇮🇷","AFC","Persepolis","Iran","GK",195,31,1],
+["Majid Hosseini","Iran","🇮🇷","AFC","Kayserispor","Turkey","D",188,29,5],
+["Saeid Ezatolahi","Iran","🇮🇷","AFC","Rubin Kazan","Russia","MF",187,27,8],
+["Mehdi Taremi","Iran","🇮🇷","AFC","Inter Milan","Italy","F/S",187,32,9],
+["Sardar Azmoun","Iran","🇮🇷","AFC","Bayer Leverkusen","Germany","F/S",185,29,21],
+["Alireza Jahanbakhsh","Iran","🇮🇷","AFC","Feyenoord","Netherlands","F/S",177,31,14],
+// Qatar
+["Meshaal Barsham","Qatar","🇶🇦","AFC","Al-Sadd","Qatar","GK",192,25,1],
+["Pedro Miguel","Qatar","🇶🇦","AFC","Al-Duhail","Qatar","D",179,32,3],
+["Tarek Salman","Qatar","🇶🇦","AFC","Al-Sadd","Qatar","MF",178,28,5],
+["Akram Afif","Qatar","🇶🇦","AFC","Al-Sadd","Qatar","F/S",175,27,11],
+["Almoez Ali","Qatar","🇶🇦","AFC","Al-Duhail","Qatar","F/S",176,28,19],
+["Hassan Al-Haydos","Qatar","🇶🇦","AFC","Al-Sadd","Qatar","MF",172,33,10],
+// Iraq
+["Jalal Hassan","Iraq","🇮🇶","AFC","Al-Zawraa","Iraq","GK",187,31,1],
+["Ali Adnan","Iraq","🇮🇶","AFC","Udinese","Italy","D",179,31,3],
+["Ahmad Yasin","Iraq","🇮🇶","AFC","Al-Quwa Al-Jawiya","Iraq","MF",177,28,6],
+["Aymen Hussein","Iraq","🇮🇶","AFC","Al-Zawraa","Iraq","F/S",178,30,10],
+["Mohanad Ali","Iraq","🇮🇶","AFC","Al-Quwa Al-Jawiya","Iraq","F/S",175,30,9],
+// Jordan
+["Yazeed Abulaila","Jordan","🇯🇴","AFC","Al-Faisaly","Jordan","GK",190,30,1],
+["Baher Madanat","Jordan","🇯🇴","AFC","Al-Wehdat","Jordan","D",180,28,5],
+["Musa Al-Taamari","Jordan","🇯🇴","AFC","Montpellier","France","F/S",170,26,10],
+["Yazan Al-Arab","Jordan","🇯🇴","AFC","Al-Ahly Amman","Jordan","F/S",178,27,9],
+["Baha' Faisal","Jordan","🇯🇴","AFC","Al-Wehdat","Jordan","MF",176,28,8],
+
+// ── OFC ───────────────────────────────────────────────────────────────────────
+["Oliver Sail","New Zealand","🇳🇿","OFC","Nantes","France","GK",188,30,1],
+["Liberato Cacace","New Zealand","🇳🇿","OFC","Empoli","Italy","D",175,24,5],
+["Alex Greive","New Zealand","🇳🇿","OFC","Perth Glory","Australia","F/S",185,26,11],
+["Chris Wood","New Zealand","🇳🇿","OFC","Nottingham Forest","England","F/S",190,34,9],
+["Clayton Lewis","New Zealand","🇳🇿","OFC","Burnley","England","MF",175,27,10],
+["Sarpreet Singh","New Zealand","🇳🇿","OFC","FC St. Pauli","Germany","MF",178,26,8],
+];
+
+const PLAYERS = RAW.map(r => ({
+  name:r[0], nation:r[1], flag:r[2], federation:r[3],
+  club:r[4], clubCountry:r[5], position:r[6],
+  height:r[7], age:r[8], number:r[9]
+}));
+
+// ─── GAME STATE ───────────────────────────────────────────────────────────────
+let target, guesses, gameOver, streak=0, timerStart, timerInterval, showSilhouette=false, revealedFields;
+let targetImage=null;    // fetched Wikipedia thumbnail URL
+let targetSilhouette=null; // canvas-processed silhouette data URL
+
+async function fetchPlayerImage(name){
+  try{
+    const url=`https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(name)}&prop=pageimages&format=json&pithumbsize=400&origin=*`;
+    const res=await fetch(url);
+    const data=await res.json();
+    const page=Object.values(data.query.pages)[0];
+    return page.thumbnail?.source||null;
+  }catch(e){return null;}
+}
+
+// Flood-fill from edges to find background pixels, paint them gray; paint everything else black.
+function makeSilhouette(src, cb){
+  const img=new Image();
+  img.crossOrigin='anonymous';
+  img.onload=function(){
+    const W=220,H=280;
+    const canvas=document.createElement('canvas');
+    canvas.width=W; canvas.height=H;
+    const ctx=canvas.getContext('2d');
+    ctx.drawImage(img,0,0,W,H);
+    try{
+      const idata=ctx.getImageData(0,0,W,H);
+      const d=idata.data;
+      // Sample background color from 8 edge midpoints
+      const sp=[[0,0],[W-1,0],[0,H-1],[W-1,H-1],[W>>1,0],[W>>1,H-1],[0,H>>1],[W-1,H>>1]];
+      let rS=0,gS=0,bS=0;
+      for(const [x,y] of sp){const p=(y*W+x)*4;rS+=d[p];gS+=d[p+1];bS+=d[p+2];}
+      const bgR=rS/sp.length,bgG=gS/sp.length,bgB=bS/sp.length;
+      const TOL=75;
+      // BFS flood fill from all edge pixels
+      const vis=new Uint8Array(W*H);
+      const q=[];
+      function seed(x,y){
+        if(x<0||y<0||x>=W||y>=H) return;
+        const i=y*W+x;
+        if(vis[i]) return;
+        const p=i*4;
+        const dr=d[p]-bgR,dg=d[p+1]-bgG,db=d[p+2]-bgB;
+        if(Math.sqrt(dr*dr+dg*dg+db*db)<TOL){vis[i]=1;q.push(i);}
+      }
+      for(let x=0;x<W;x++){seed(x,0);seed(x,H-1);}
+      for(let y=0;y<H;y++){seed(0,y);seed(W-1,y);}
+      let qi=0;
+      while(qi<q.length){
+        const i=q[qi++];
+        const x=i%W,y=Math.floor(i/W);
+        seed(x-1,y);seed(x+1,y);seed(x,y-1);seed(x,y+1);
+      }
+      // Paint: background=light gray, foreground=black
+      for(let i=0;i<W*H;i++){
+        const p=i*4;
+        if(vis[i]){d[p]=192;d[p+1]=192;d[p+2]=192;}
+        else{d[p]=0;d[p+1]=0;d[p+2]=0;}
+        d[p+3]=255;
+      }
+      ctx.putImageData(idata,0,0);
+      cb(canvas.toDataURL());
+    }catch(e){cb(null);}
+  };
+  img.onerror=()=>cb(null);
+  img.src=src;
+}
+const ATTRS = ['nation','federation','club','position','height','age','number'];
+
+// ─── UTILITIES ────────────────────────────────────────────────────────────────
+function cmToFt(cm){const ft=Math.floor(cm/30.48);const inch=Math.round((cm-ft*30.48)/2.54);return `${ft}'${inch}"`}
+function fmtTime(ms){const s=Math.floor(ms/1000);return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`}
+
+function compareAttr(g, t, attr){
+  switch(attr){
+    case 'nation':
+      if(g.nation===t.nation) return {color:'green'};
+      if(g.federation===t.federation) return {color:'yellow'};
+      return {color:'gray'};
+    case 'federation':
+      return {color: g.federation===t.federation?'green':'gray'};
+    case 'club':
+      if(g.club===t.club) return {color:'green'};
+      if(g.clubCountry===t.clubCountry) return {color:'yellow'};
+      return {color:'gray'};
+    case 'position':{
+      if(g.position===t.position) return {color:'green'};
+      const adj={D:['MF'],MF:['D','F/S'],'F/S':['MF'],GK:[]};
+      if(adj[g.position]?.includes(t.position)) return {color:'yellow'};
+      return {color:'gray'};
+    }
+    case 'height':case 'age':case 'number':{
+      const diff=t[attr]-g[attr];
+      const color=diff===0?'green':Math.abs(diff)<=3?'yellow':'gray';
+      const arrow=diff>0?'↑':diff<0?'↓':'';
+      return {color,arrow};
+    }
+  }
+}
+
+function displayVal(p, attr){
+  switch(attr){
+    case 'nation': return p.flag;
+    case 'federation': return p.federation;
+    case 'club': return p.club;
+    case 'position': return p.position;
+    case 'height': return p.height+'cm';
+    case 'age': return p.age;
+    case 'number': return '#'+p.number;
+  }
+}
+
+// Fuzzy search
+function search(query){
+  const q=query.toLowerCase().trim();
+  if(!q) return [];
+  const guessedNames=new Set(guesses.map(g=>g.name));
+  const scored=PLAYERS
+    .filter(p=>!guessedNames.has(p.name))
+    .map(p=>{
+      const n=p.name.toLowerCase();
+      let score=0;
+      if(n===q) score=100;
+      else if(n.startsWith(q)) score=80;
+      else if(n.includes(' '+q)) score=70;
+      else if(n.includes(q)) score=50;
+      else{
+        const words=n.split(' ');
+        if(words.some(w=>w.startsWith(q))) score=40;
+        else return null;
+      }
+      return {p,score};
+    })
+    .filter(Boolean)
+    .sort((a,b)=>b.score-a.score)
+    .slice(0,10)
+    .map(x=>x.p);
+  return scored;
+}
+
+// ─── SILHOUETTE & AVATAR ─────────────────────────────────────────────────────
+const SILHOUETTE_SVG = `<svg viewBox="0 0 110 130" xmlns="http://www.w3.org/2000/svg">
+<rect width="110" height="130" fill="#1a1a2e"/>
+<ellipse cx="55" cy="35" rx="18" ry="20" fill="#2d2d4e"/>
+<path d="M25 130 Q30 80 55 75 Q80 80 85 130Z" fill="#2d2d4e"/>
+<path d="M35 90 Q20 100 18 120" stroke="#2d2d4e" stroke-width="12" fill="none" stroke-linecap="round"/>
+<path d="M75 90 Q90 100 92 120" stroke="#2d2d4e" stroke-width="12" fill="none" stroke-linecap="round"/>
+</svg>`;
+
+function colorAvatar(p){
+  const initials=p.name.split(' ').map(w=>w[0]).slice(0,2).join('');
+  const hue=Math.abs(p.name.split('').reduce((a,c)=>a+c.charCodeAt(0),0))%360;
+  return `<svg viewBox="0 0 110 130" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0%" stop-color="hsl(${hue},60%,25%)"/>
+<stop offset="100%" stop-color="hsl(${(hue+60)%360},60%,35%)"/>
+</linearGradient></defs>
+<rect width="110" height="130" fill="url(#bg)"/>
+<text x="55" y="78" text-anchor="middle" font-family="system-ui" font-size="42" font-weight="700" fill="rgba(255,255,255,0.9)">${initials}</text>
+<text x="55" y="118" text-anchor="middle" font-family="system-ui" font-size="22">${p.flag}</text>
+</svg>`;
+}
+
+// Card-specific display (richer than grid display)
+function cardVal(p, attr){
+  switch(attr){
+    case 'nation':    return `${p.flag} ${p.nation}`;
+    case 'federation':return p.federation;
+    case 'club':      return p.club;
+    case 'position':  return p.position;
+    case 'height':    return `${p.height} cm (${cmToFt(p.height)})`;
+    case 'age':       return `${p.age} yrs`;
+    case 'number':    return `#${p.number}`;
+  }
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function renderCard(){
+  const imgWrap=document.getElementById('card-img-wrap');
+
+  if(gameOver){
+    if(targetImage){
+      imgWrap.innerHTML=`<img src="${targetImage}" alt="${target.name}" style="width:100%;height:100%;object-fit:cover;object-position:top">`;
+    } else {
+      imgWrap.innerHTML=colorAvatar(target);
+    }
+  } else if(showSilhouette){
+    if(targetImage){
+      imgWrap.innerHTML=`<img src="${targetImage}" alt="silhouette" style="width:100%;height:100%;object-fit:cover;object-position:top;filter:grayscale(100%) brightness(0.3) contrast(160%)">`;
+    } else {
+      imgWrap.innerHTML=SILHOUETTE_SVG;
+    }
+  } else {
+    imgWrap.innerHTML=`<svg viewBox="0 0 110 130" xmlns="http://www.w3.org/2000/svg"><rect width="110" height="130" fill="#21262d"/><text x="55" y="72" text-anchor="middle" font-family="system-ui" font-size="36">❓</text></svg>`;
+  }
+
+  // silhouette button
+  const silBtn=document.getElementById('silhouette-btn');
+  silBtn.style.display=gameOver?'none':'block';
+  silBtn.textContent=showSilhouette?'Hide Silhouette':'Show Silhouette';
+
+  // name banner
+  const nameVal = gameOver ? target.name : '???';
+  const nameCls = gameOver ? 'shown' : 'masked';
+  let html=`<div class="card-attr card-attr-name"><div class="attr-label">Player</div><div class="attr-value ${nameCls}" style="font-size:1.05rem">${nameVal}</div></div>`;
+
+  // attrs
+  const attrNames={nation:'Nation',federation:'Federation',club:'Club',position:'Position',height:'Height',age:'Age',number:'Jersey #'};
+  for(const attr of ATTRS){
+    let val='???', cls='masked';
+    if(gameOver){val=cardVal(target,attr);cls='shown';}
+    else if(revealedFields.has(attr)){val=cardVal(target,attr);cls='revealed';}
+    html+=`<div class="card-attr"><div class="attr-label">${attrNames[attr]}</div><div class="attr-value ${cls}">${val}</div></div>`;
+  }
+  document.getElementById('card-attrs').innerHTML=html;
+}
+
+function renderGrid(){
+  const tbody=document.getElementById('guess-body');
+  tbody.innerHTML='';
+  guesses.forEach(g=>{
+    const tr=document.createElement('tr');
+    const isCorrect=g.name===target.name;
+    // player name cell
+    let nameColor=isCorrect?'green':'gray';
+    tr.innerHTML=`<td><div class="player-cell"><div class="cell ${nameColor}"><span class="val">${g.name}</span></div></div></td>`;
+    // attr cells
+    for(const attr of ATTRS){
+      const res=compareAttr(g,target,attr);
+      const val=displayVal(g,attr);
+      const arrow=res.arrow||'';
+      tr.innerHTML+=`<td><div class="cell ${res.color}"><span class="arrow">${arrow}</span><span class="val">${val}</span></div></td>`;
+    }
+    tbody.appendChild(tr);
+  });
+}
+
+function renderCounter(){
+  document.getElementById('guess-counter').textContent=guesses.length;
+}
+
+// ─── AUTOCOMPLETE ─────────────────────────────────────────────────────────────
+let acIndex=-1, acResults=[];
+function showAC(results){
+  acResults=results; acIndex=-1;
+  const div=document.getElementById('autocomplete');
+  if(!results.length){div.style.display='none';return;}
+  div.innerHTML=results.map((p,i)=>`<div class="autocomplete-item" data-i="${i}">
+    <span class="ac-flag">${p.flag}</span>
+    <span class="ac-name">${p.name}</span>
+    <span class="ac-pos">${p.position} · ${p.nation}</span>
+  </div>`).join('');
+  div.style.display='block';
+  div.querySelectorAll('.autocomplete-item').forEach(el=>{
+    el.addEventListener('click',()=>submitGuess(acResults[+el.dataset.i]));
+  });
+}
+function hideAC(){document.getElementById('autocomplete').style.display='none'; acIndex=-1;}
+function setACActive(i){
+  const items=document.getElementById('autocomplete').querySelectorAll('.autocomplete-item');
+  items.forEach((el,j)=>el.classList.toggle('active',j===i));
+}
+
+// ─── GUESS SUBMISSION ────────────────────────────────────────────────────────
+function submitGuess(player){
+  if(gameOver) return;
+  if(guesses.some(g=>g.name===player.name)) return;
+  guesses.push(player);
+  // reveal green fields in card
+  for(const attr of ATTRS){
+    const res=compareAttr(player,target,attr);
+    if(res.color==='green') revealedFields.add(attr);
+  }
+  const won=player.name===target.name;
+  const lost=!won && guesses.length>=8;
+  if(won||lost){
+    endGame(won);
+  } else {
+    renderCard();
+    renderGrid();
+    renderCounter();
+  }
+  const inp=document.getElementById('guess-input');
+  inp.value='';
+  hideAC();
+}
+
+// ─── GAME FLOW ────────────────────────────────────────────────────────────────
+function startGame(){
+  target=PLAYERS[Math.floor(Math.random()*PLAYERS.length)];
+  guesses=[];
+  gameOver=false;
+  revealedFields=new Set();
+  showSilhouette=false;
+  targetImage=null;
+  targetSilhouette=null;
+  timerStart=Date.now();
+  // fetch image then generate silhouette; re-render if silhouette is open
+  fetchPlayerImage(target.name).then(url=>{
+    if(!url) return;
+    targetImage=url;
+    makeSilhouette(url, dataUrl=>{
+      targetSilhouette=dataUrl;
+      if(showSilhouette) renderCard();
+    });
+  });
+  if(timerInterval) clearInterval(timerInterval);
+  timerInterval=setInterval(()=>{
+    document.getElementById('timer-text').textContent=fmtTime(Date.now()-timerStart);
+  },500);
+  document.getElementById('guess-input').disabled=false;
+  document.getElementById('guess-input').value='';
+  document.getElementById('result-box').style.display='none';
+  document.getElementById('result-box').className='';
+  document.getElementById('ctrl-btn').textContent='Start Over';
+  renderCard();
+  renderGrid();
+  renderCounter();
+  hideAC();
+}
+
+function endGame(won){
+  gameOver=true;
+  clearInterval(timerInterval);
+  const elapsed=fmtTime(Date.now()-timerStart);
+  if(won) streak++; else streak=0;
+  renderCard();
+  renderGrid();
+  renderCounter();
+  document.getElementById('guess-input').disabled=true;
+  document.getElementById('ctrl-btn').textContent='Play Again';
+  // result box
+  const rb=document.getElementById('result-box');
+  rb.style.display='block';
+  rb.className=won?'win':'lose';
+  document.getElementById('result-title').textContent=won?'You Won! 🎉':'You Lost 😔';
+  document.getElementById('result-answer').textContent=`The answer was: ${target.name} (${target.flag} ${target.nation})`;
+  document.getElementById('rs-guesses').textContent=guesses.length;
+  document.getElementById('rs-streak').textContent=streak;
+  document.getElementById('rs-time').textContent=elapsed;
+  setTimeout(()=>{
+    rb.classList.add(won?'animate':'shake');
+    if(won) launchConfetti();
+    else {document.body.classList.add('lose-effect');setTimeout(()=>document.body.classList.remove('lose-effect'),900);}
+  },50);
+}
+
+function toggleSilhouette(){showSilhouette=!showSilhouette;renderCard();}
+document.getElementById('silhouette-btn').addEventListener('click',toggleSilhouette);
+
+// ─── CONFETTI ────────────────────────────────────────────────────────────────
+function launchConfetti(){
+  const canvas=document.getElementById('confetti-canvas');
+  const ctx=canvas.getContext('2d');
+  canvas.width=window.innerWidth; canvas.height=window.innerHeight;
+  const colors=['#4ade80','#22d3ee','#f59e0b','#f472b6','#818cf8','#fb923c'];
+  const pieces=Array.from({length:120},()=>({
+    x:Math.random()*canvas.width, y:-10,
+    vx:(Math.random()-0.5)*4, vy:Math.random()*4+2,
+    r:Math.random()*6+3, color:colors[Math.floor(Math.random()*colors.length)],
+    rot:Math.random()*360, rotv:(Math.random()-0.5)*8, alive:true
+  }));
+  let frame;
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    let any=false;
+    pieces.forEach(p=>{
+      if(!p.alive) return; any=true;
+      p.x+=p.vx; p.y+=p.vy; p.rot+=p.rotv; p.vy+=0.08;
+      if(p.y>canvas.height+20) p.alive=false;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180);
+      ctx.fillStyle=p.color; ctx.fillRect(-p.r,-p.r/2,p.r*2,p.r);
+      ctx.restore();
+    });
+    if(any) frame=requestAnimationFrame(draw);
+    else ctx.clearRect(0,0,canvas.width,canvas.height);
+  }
+  draw();
+  setTimeout(()=>{cancelAnimationFrame(frame);ctx.clearRect(0,0,canvas.width,canvas.height);},4000);
+}
+
+// ─── EVENTS ───────────────────────────────────────────────────────────────────
+document.getElementById('guess-input').addEventListener('input',e=>{
+  if(gameOver) return;
+  showAC(search(e.target.value));
+});
+document.getElementById('guess-input').addEventListener('keydown',e=>{
+  const items=document.getElementById('autocomplete').querySelectorAll('.autocomplete-item');
+  if(e.key==='ArrowDown'){e.preventDefault();acIndex=Math.min(acIndex+1,items.length-1);setACActive(acIndex);}
+  else if(e.key==='ArrowUp'){e.preventDefault();acIndex=Math.max(acIndex-1,0);setACActive(acIndex);}
+  else if(e.key==='Enter'){
+    if(acIndex>=0 && acResults[acIndex]) submitGuess(acResults[acIndex]);
+    else if(acResults.length>0) submitGuess(acResults[0]);
+  }
+  else if(e.key==='Escape') hideAC();
+});
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#input-area')) hideAC();
+});
+document.getElementById('ctrl-btn').addEventListener('click',()=>{
+  startGame();
+});
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+startGame();
+</script>
+</body>
+</html>
